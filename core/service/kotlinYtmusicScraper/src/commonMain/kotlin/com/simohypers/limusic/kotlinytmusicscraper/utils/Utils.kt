@@ -1,8 +1,54 @@
 package com.simohypers.limusic.kotlinytmusicscraper.utils
 
+import com.simohypers.limusic.kotlinytmusicscraper.models.BrowseEndpoint.BrowseEndpointContextSupportedConfigs.BrowseEndpointContextMusicConfig.Companion.MUSIC_PAGE_TYPE_ALBUM
+import com.simohypers.limusic.kotlinytmusicscraper.models.BrowseEndpoint.BrowseEndpointContextSupportedConfigs.BrowseEndpointContextMusicConfig.Companion.MUSIC_PAGE_TYPE_AUDIOBOOK
+import com.simohypers.limusic.kotlinytmusicscraper.models.MusicResponsiveListItemRenderer
+import com.simohypers.limusic.kotlinytmusicscraper.models.Run
 import java.security.MessageDigest
 import java.time.Instant
 import kotlin.io.encoding.Base64
+
+/**
+ * `3:45`, `3.45` or `1:23:45` / `1.23.45`. Seconds always have two digits, so a decimal like
+ * `1.2` or a view count like `1.2M` is not a duration.
+ */
+private val DURATION_REGEX = Regex("^(\\d+[:.])*\\d+[:.]\\d{2}$")
+
+/** True when [this] run links to an album rather than an artist or any other page. */
+fun Run.isAlbumRun(): Boolean {
+    val browseEndpoint = navigationEndpoint?.browseEndpoint ?: return false
+    val pageType =
+        browseEndpoint.browseEndpointContextSupportedConfigs
+            ?.browseEndpointContextMusicConfig
+            ?.pageType
+    return browseEndpoint.browseId.startsWith("MPRE") ||
+        browseEndpoint.browseId.contains("release_detail") ||
+        pageType == MUSIC_PAGE_TYPE_ALBUM ||
+        pageType == MUSIC_PAGE_TYPE_AUDIOBOOK
+}
+
+/** True when this unlinked run is a colon- or dot-separated `mm:ss` or `h:mm:ss` duration. */
+fun Run.isDurationRun(): Boolean = navigationEndpoint == null && DURATION_REGEX.matches(text)
+
+fun List<Run>.firstAlbumRun(): Run? = firstOrNull { it.isAlbumRun() }
+
+fun List<Run>.firstDurationRun(): Run? = firstOrNull { it.isDurationRun() }
+
+fun MusicResponsiveListItemRenderer.firstAlbumRun(): Run? =
+    (flexRuns() + fixedRuns()).firstOrNull { it.isAlbumRun() }
+
+/** Fixed columns hold the duration on most rows; collaborative rows put it in a flex column. */
+fun MusicResponsiveListItemRenderer.firstDurationRun(): Run? =
+    (fixedRuns() + flexRuns()).firstOrNull { it.isDurationRun() }
+
+private fun MusicResponsiveListItemRenderer.fixedRuns(): Sequence<Run> =
+    fixedColumns.orEmpty().asSequence().flatMap { it.runs() }
+
+private fun MusicResponsiveListItemRenderer.flexRuns(): Sequence<Run> =
+    flexColumns.asSequence().flatMap { it.runs() }
+
+private fun MusicResponsiveListItemRenderer.FlexColumn.runs(): Sequence<Run> =
+    musicResponsiveListItemFlexColumnRenderer.text?.runs.orEmpty().asSequence()
 
 fun ByteArray.toHex(): String = joinToString(separator = "") { eachByte -> "%02x".format(eachByte) }
 

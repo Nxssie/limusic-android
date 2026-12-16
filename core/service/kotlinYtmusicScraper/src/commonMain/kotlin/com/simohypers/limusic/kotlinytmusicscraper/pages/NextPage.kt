@@ -12,6 +12,8 @@ import com.simohypers.limusic.kotlinytmusicscraper.models.likeStatus
 import com.simohypers.limusic.kotlinytmusicscraper.models.oddElements
 import com.simohypers.limusic.kotlinytmusicscraper.parser.extractContributors
 import com.simohypers.limusic.kotlinytmusicscraper.models.splitBySeparator
+import com.simohypers.limusic.kotlinytmusicscraper.utils.firstAlbumRun
+import com.simohypers.limusic.kotlinytmusicscraper.utils.firstDurationRun
 import com.simohypers.limusic.kotlinytmusicscraper.utils.parseTime
 
 data class NextResult(
@@ -34,13 +36,8 @@ object NextPage {
                 ?.text
                 ?.runs
                 ?.oddElements() ?: return null
-        val albumRuns =
-            renderer.flexColumns
-                .getOrNull(2)
-                ?.musicResponsiveListItemFlexColumnRenderer
-                ?.text
-                ?.runs
-                ?.firstOrNull()
+        val albumRun = renderer.firstAlbumRun()
+        val durationRun = renderer.firstDurationRun()
         val setVideoId =
             renderer.menu
                 ?.menuRenderer
@@ -74,21 +71,13 @@ object NextPage {
                     )
                 },
             album =
-                albumRuns?.let {
+                albumRun?.let {
                     Album(
                         name = it.text,
                         id = it.navigationEndpoint?.browseEndpoint?.browseId ?: "",
                     )
                 },
-            duration =
-                renderer.fixedColumns
-                    ?.firstOrNull()
-                    ?.musicResponsiveListItemFlexColumnRenderer
-                    ?.text
-                    ?.runs
-                    ?.firstOrNull()
-                    ?.text
-                    ?.parseTime(),
+            duration = durationRun?.text?.parseTime(),
             thumbnail = renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl() ?: "",
             explicit = false,
             likeStatus = renderer.menu.likeStatus(),
