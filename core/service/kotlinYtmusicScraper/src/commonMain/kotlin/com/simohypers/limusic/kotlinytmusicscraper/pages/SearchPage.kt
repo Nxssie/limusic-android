@@ -11,6 +11,8 @@ import com.simohypers.limusic.kotlinytmusicscraper.models.Thumbnails
 import com.simohypers.limusic.kotlinytmusicscraper.models.YTItem
 import com.simohypers.limusic.kotlinytmusicscraper.models.oddElements
 import com.simohypers.limusic.kotlinytmusicscraper.models.splitBySeparator
+import com.simohypers.limusic.kotlinytmusicscraper.utils.firstAlbumRun
+import com.simohypers.limusic.kotlinytmusicscraper.utils.firstDurationRun
 import com.simohypers.limusic.kotlinytmusicscraper.utils.parseTime
 
 data class SearchResult(
@@ -95,22 +97,13 @@ object SearchPage {
                                 )
                             } ?: return null,
                         album =
-                            secondaryLine
-                                .getOrNull(1)
-                                ?.firstOrNull()
-                                ?.takeIf { it.navigationEndpoint?.browseEndpoint != null }
-                                ?.let {
-                                    Album(
-                                        name = it.text,
-                                        id = it.navigationEndpoint?.browseEndpoint?.browseId!!,
-                                    )
-                                },
-                        duration =
-                            secondaryLine
-                                .lastOrNull()
-                                ?.firstOrNull()
-                                ?.text
-                                ?.parseTime(),
+                            renderer.firstAlbumRun()?.let {
+                                Album(
+                                    name = it.text,
+                                    id = it.navigationEndpoint?.browseEndpoint?.browseId.orEmpty(),
+                                )
+                            },
+                        duration = renderer.firstDurationRun()?.text?.parseTime(),
                         thumbnail =
                             renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl()
                                 ?: return null,

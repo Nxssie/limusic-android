@@ -7,6 +7,8 @@ import com.simohypers.limusic.kotlinytmusicscraper.models.PlaylistItem
 import com.simohypers.limusic.kotlinytmusicscraper.models.SongItem
 import com.simohypers.limusic.kotlinytmusicscraper.models.oddElements
 import com.simohypers.limusic.kotlinytmusicscraper.models.splitBySeparator
+import com.simohypers.limusic.kotlinytmusicscraper.utils.firstAlbumRun
+import com.simohypers.limusic.kotlinytmusicscraper.utils.firstDurationRun
 import com.simohypers.limusic.kotlinytmusicscraper.utils.parseTime
 
 data class PlaylistPage(
@@ -48,21 +50,13 @@ data class PlaylistPage(
                                 )
                             } ?: return null,
                     album =
-                        renderer.flexColumns.getOrNull(2)?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.firstOrNull()?.let {
+                        renderer.firstAlbumRun()?.let {
                             Album(
                                 name = it.text,
-                                id = it.navigationEndpoint?.browseEndpoint?.browseId ?: return null,
+                                id = it.navigationEndpoint?.browseEndpoint?.browseId.orEmpty(),
                             )
                         },
-                    duration =
-                        renderer.fixedColumns
-                            ?.firstOrNull()
-                            ?.musicResponsiveListItemFlexColumnRenderer
-                            ?.text
-                            ?.runs
-                            ?.firstOrNull()
-                            ?.text
-                            ?.parseTime(),
+                    duration = renderer.firstDurationRun()?.text?.parseTime(),
                     thumbnail = renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl() ?: return null,
                     explicit =
                         renderer.badges?.find {

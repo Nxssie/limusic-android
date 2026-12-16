@@ -124,7 +124,8 @@ internal fun classifySongRun(run: Run): SongRunType {
  * Returns 0 for anything unparseable; a missing duration is normal on unavailable rows.
  */
 internal fun parseDurationSeconds(text: String?): Int {
-    val parts = text?.trim()?.takeIf { it.isNotEmpty() }?.split(':', '.') ?: return 0
+    val durationText = text?.trim()?.takeIf { it.isNotEmpty() && DURATION_REGEX.matches(it) } ?: return 0
+    val parts = durationText.split(':')
     var seconds = 0
     var multiplier = 1
     for (part in parts.asReversed()) {

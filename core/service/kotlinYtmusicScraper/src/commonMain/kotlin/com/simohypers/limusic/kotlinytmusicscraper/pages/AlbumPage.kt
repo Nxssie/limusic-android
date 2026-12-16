@@ -12,6 +12,7 @@ import com.simohypers.limusic.kotlinytmusicscraper.models.WatchEndpoint.WatchEnd
 import com.simohypers.limusic.kotlinytmusicscraper.models.likeStatus
 import com.simohypers.limusic.kotlinytmusicscraper.models.oddElements
 import com.simohypers.limusic.kotlinytmusicscraper.models.splitBySeparator
+import com.simohypers.limusic.kotlinytmusicscraper.utils.firstDurationRun
 import com.simohypers.limusic.kotlinytmusicscraper.utils.parseTime
 
 data class AlbumPage(
@@ -101,15 +102,7 @@ data class AlbumPage(
                             name = album.title,
                             id = album.id,
                         ),
-                    duration =
-                        renderer.fixedColumns
-                            ?.firstOrNull()
-                            ?.musicResponsiveListItemFlexColumnRenderer
-                            ?.text
-                            ?.runs
-                            ?.firstOrNull()
-                            ?.text
-                            ?.parseTime() ?: return null,
+                    duration = renderer.firstDurationRun()?.text?.parseTime(),
                     thumbnail = album.thumbnail,
                     likeStatus = renderer.menu.likeStatus(),
                     thumbnails =

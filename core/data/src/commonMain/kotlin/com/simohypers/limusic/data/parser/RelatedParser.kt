@@ -4,6 +4,7 @@ import com.simohypers.limusic.domain.data.model.browse.album.Track
 import com.simohypers.limusic.domain.data.model.searchResult.songs.Album
 import com.simohypers.limusic.domain.data.model.searchResult.songs.Artist
 import com.simohypers.limusic.kotlinytmusicscraper.models.PlaylistPanelRenderer
+import com.simohypers.limusic.kotlinytmusicscraper.utils.isAlbumRun
 import com.simohypers.limusic.kotlinytmusicscraper.utils.parseTime
 
 internal fun parseRelated(data: List<PlaylistPanelRenderer.Content>?): ArrayList<Track>? {
@@ -45,10 +46,7 @@ internal fun parseRelated(data: List<PlaylistPanelRenderer.Content>?): ArrayList
                             val artistId =
                                 longByTextRuns[i].navigationEndpoint?.browseEndpoint?.browseId
                             artist.add(Artist(artistId ?: "", artistName))
-                        } else if (longByTextRuns[i].navigationEndpoint?.browseEndpoint?.browseId?.startsWith(
-                                "MP",
-                            ) == true
-                        ) {
+                        } else if (longByTextRuns[i].isAlbumRun()) {
                             val albumName = longByTextRuns[i].text
                             val albumId =
                                 longByTextRuns[i].navigationEndpoint?.browseEndpoint?.browseId

@@ -10,6 +10,9 @@ import com.simohypers.limusic.kotlinytmusicscraper.models.VideoItem
 import com.simohypers.limusic.kotlinytmusicscraper.models.YTItem
 import com.simohypers.limusic.kotlinytmusicscraper.models.oddElements
 import com.simohypers.limusic.kotlinytmusicscraper.models.splitBySeparator
+import com.simohypers.limusic.kotlinytmusicscraper.utils.firstAlbumRun
+import com.simohypers.limusic.kotlinytmusicscraper.utils.firstDurationRun
+import com.simohypers.limusic.kotlinytmusicscraper.utils.parseTime
 
 object SearchSuggestionPage {
     fun fromMusicResponsiveListItemRenderer(renderer: MusicResponsiveListItemRenderer): YTItem? {
@@ -47,13 +50,13 @@ object SearchSuggestionPage {
                                 )
                             } ?: return null,
                     album =
-                        renderer.flexColumns.getOrNull(2)?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.firstOrNull()?.let {
+                        renderer.firstAlbumRun()?.let {
                             Album(
                                 name = it.text,
-                                id = it.navigationEndpoint?.browseEndpoint?.browseId ?: return null,
+                                id = it.navigationEndpoint?.browseEndpoint?.browseId.orEmpty(),
                             )
                         },
-                    duration = null,
+                    duration = renderer.firstDurationRun()?.text?.parseTime(),
                     view = null,
                     musicVideoType = renderer.musicVideoType,
                 )
@@ -85,13 +88,13 @@ object SearchSuggestionPage {
                                 )
                             } ?: return null,
                     album =
-                        renderer.flexColumns.getOrNull(2)?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.firstOrNull()?.let {
+                        renderer.firstAlbumRun()?.let {
                             Album(
                                 name = it.text,
-                                id = it.navigationEndpoint?.browseEndpoint?.browseId ?: return null,
+                                id = it.navigationEndpoint?.browseEndpoint?.browseId.orEmpty(),
                             )
                         },
-                    duration = null,
+                    duration = renderer.firstDurationRun()?.text?.parseTime(),
                     thumbnail = renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl() ?: return null,
                     thumbnails = renderer.thumbnail.musicThumbnailRenderer.thumbnail,
                     explicit =

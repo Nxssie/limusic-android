@@ -12,6 +12,8 @@ import com.simohypers.limusic.kotlinytmusicscraper.models.YTItem
 import com.simohypers.limusic.kotlinytmusicscraper.models.oddElements
 import com.simohypers.limusic.kotlinytmusicscraper.models.response.SearchResponse
 import com.simohypers.limusic.kotlinytmusicscraper.models.splitBySeparator
+import com.simohypers.limusic.kotlinytmusicscraper.utils.firstAlbumRun
+import com.simohypers.limusic.kotlinytmusicscraper.utils.firstDurationRun
 import com.simohypers.limusic.kotlinytmusicscraper.utils.parseTime
 
 data class SearchSummary(
@@ -41,18 +43,13 @@ data class SearchSummaryPage(
                                 )
                             } ?: return null,
                         album =
-                            subtitle.getOrNull(2)?.firstOrNull()?.takeIf { it.navigationEndpoint?.browseEndpoint != null }?.let {
+                            renderer.subtitle.runs?.firstAlbumRun()?.let {
                                 Album(
                                     name = it.text,
-                                    id = it.navigationEndpoint?.browseEndpoint?.browseId!!,
+                                    id = it.navigationEndpoint?.browseEndpoint?.browseId.orEmpty(),
                                 )
                             },
-                        duration =
-                            subtitle
-                                .lastOrNull()
-                                ?.firstOrNull()
-                                ?.text
-                                ?.parseTime(),
+                        duration = renderer.subtitle.runs?.firstDurationRun()?.text?.parseTime(),
                         thumbnail = renderer.thumbnail.musicThumbnailRenderer?.getThumbnailUrl() ?: return null,
                         explicit =
                             renderer.subtitleBadges?.find {
@@ -152,18 +149,13 @@ data class SearchSummaryPage(
                                 )
                             } ?: return null,
                         album =
-                            secondaryLine.getOrNull(2)?.firstOrNull()?.takeIf { it.navigationEndpoint?.browseEndpoint != null }?.let {
+                            renderer.firstAlbumRun()?.let {
                                 Album(
                                     name = it.text,
-                                    id = it.navigationEndpoint?.browseEndpoint?.browseId!!,
+                                    id = it.navigationEndpoint?.browseEndpoint?.browseId.orEmpty(),
                                 )
                             },
-                        duration =
-                            secondaryLine
-                                .lastOrNull()
-                                ?.firstOrNull()
-                                ?.text
-                                ?.parseTime(),
+                        duration = renderer.firstDurationRun()?.text?.parseTime(),
                         thumbnail = renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl() ?: return null,
                         explicit =
                             renderer.badges?.find {

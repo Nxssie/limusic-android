@@ -12,6 +12,9 @@ import com.simohypers.limusic.kotlinytmusicscraper.models.VideoItem
 import com.simohypers.limusic.kotlinytmusicscraper.models.YTItem
 import com.simohypers.limusic.kotlinytmusicscraper.models.oddElements
 import com.simohypers.limusic.kotlinytmusicscraper.models.splitBySeparator
+import com.simohypers.limusic.kotlinytmusicscraper.utils.firstAlbumRun
+import com.simohypers.limusic.kotlinytmusicscraper.utils.firstDurationRun
+import com.simohypers.limusic.kotlinytmusicscraper.utils.parseTime
 
 data class RelatedPage(
     val songs: List<SongItem>,
@@ -49,19 +52,13 @@ data class RelatedPage(
                             )
                         } ?: return null,
                 album =
-                    renderer.flexColumns
-                        .getOrNull(2)
-                        ?.musicResponsiveListItemFlexColumnRenderer
-                        ?.text
-                        ?.runs
-                        ?.firstOrNull()
-                        ?.let {
-                            Album(
-                                name = it.text,
-                                id = it.navigationEndpoint?.browseEndpoint?.browseId ?: return null,
-                            )
-                        },
-                duration = null,
+                    renderer.firstAlbumRun()?.let {
+                        Album(
+                            name = it.text,
+                            id = it.navigationEndpoint?.browseEndpoint?.browseId.orEmpty(),
+                        )
+                    },
+                duration = renderer.firstDurationRun()?.text?.parseTime(),
                 thumbnail =
                     renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl()
                         ?: return null,

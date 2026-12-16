@@ -16,6 +16,9 @@ import com.simohypers.limusic.kotlinytmusicscraper.models.VideoItem
 import com.simohypers.limusic.kotlinytmusicscraper.models.YTItem
 import com.simohypers.limusic.kotlinytmusicscraper.models.oddElements
 import com.simohypers.limusic.kotlinytmusicscraper.models.splitBySeparator
+import com.simohypers.limusic.kotlinytmusicscraper.utils.firstAlbumRun
+import com.simohypers.limusic.kotlinytmusicscraper.utils.firstDurationRun
+import com.simohypers.limusic.kotlinytmusicscraper.utils.parseTime
 
 data class ArtistSection(
     val title: String,
@@ -116,19 +119,13 @@ data class ArtistPage(
                                 )
                             } ?: return null,
                     album =
-                        renderer.flexColumns
-                            .lastOrNull()
-                            ?.musicResponsiveListItemFlexColumnRenderer
-                            ?.text
-                            ?.runs
-                            ?.firstOrNull()
-                            ?.let {
-                                Album(
-                                    name = it.text,
-                                    id = it.navigationEndpoint?.browseEndpoint?.browseId!!,
-                                )
-                            },
-                    duration = null,
+                        renderer.firstAlbumRun()?.let {
+                            Album(
+                                name = it.text,
+                                id = it.navigationEndpoint?.browseEndpoint?.browseId.orEmpty(),
+                            )
+                        },
+                    duration = renderer.firstDurationRun()?.text?.parseTime(),
                     thumbnail =
                         renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl()
                             ?: return null,

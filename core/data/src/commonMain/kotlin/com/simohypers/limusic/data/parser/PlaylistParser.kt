@@ -17,6 +17,8 @@ import com.simohypers.limusic.kotlinytmusicscraper.models.response.BrowseRespons
 import com.simohypers.limusic.kotlinytmusicscraper.models.response.SearchResponse
 import com.simohypers.limusic.kotlinytmusicscraper.pages.PodcastItem
 import com.simohypers.limusic.kotlinytmusicscraper.parser.extractContributors
+import com.simohypers.limusic.kotlinytmusicscraper.utils.firstAlbumRun
+import com.simohypers.limusic.kotlinytmusicscraper.utils.firstDurationRun
 import com.simohypers.limusic.logger.Logger
 import kotlinx.datetime.LocalDateTime
 
@@ -267,22 +269,22 @@ internal fun parsePlaylistData(
             // see SongRunParser. This is what makes the album name real rather than a placeholder,
             // and what keeps the play count out of the artist list.
             val columns = renderer?.let { findSongColumns(it) }
-            // `firstOrNull`, not `get(0)`: fixedColumns is absent on rows YouTube marks unavailable,
-            // and indexing an empty list there threw.
-            val durationText =
-                renderer
-                    ?.fixedColumns
-                    ?.firstOrNull()
-                    ?.musicResponsiveListItemFlexColumnRenderer
-                    ?.text
-                    ?.runs
-                    ?.firstOrNull()
-                    ?.text
+            // Find the duration by its shape, wherever the row puts it: fixedColumns on most
+            // playlists, a flex column on collaborative ones.
+            val durationText = renderer?.firstDurationRun()?.text
             val (addedBy, addedByAvatars) = extractContributors(renderer?.contributorsAvatars)
             val track =
                 Track(
                     album =
                         renderer?.let { parseSongAlbumAt(it, columns?.albumIndex) }
+                            ?: renderer
+                                ?.firstAlbumRun()
+                                ?.let { run ->
+                                    Album(
+                                        id = run.navigationEndpoint?.browseEndpoint?.browseId.orEmpty(),
+                                        name = run.text,
+                                    )
+                                }
                             // No album column: the row still links one from its context menu, but a
                             // menu entry carries only the browse id. Keep the id so navigation works
                             // and leave the name empty — inventing one would put a fake title into
