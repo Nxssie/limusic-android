@@ -43,6 +43,13 @@ internal enum class SongRunType {
 /** `3:45` or `1:23:45`. */
 private val DURATION_REGEX = Regex("^(\\d+:)*\\d+:\\d+$")
 
+/** `3:45`, `3.45` or `1:23:45`, with two-digit seconds so decimals are not durations. */
+private val DURATION_SHAPE_REGEX = Regex("^(\\d+[:.])*\\d+[:.]\\d{2}$")
+
+/** True when [text] has the shape of a displayed track duration (`3:49`, `1.23.45`, ...). */
+internal fun isDurationText(text: String?): Boolean =
+    text?.trim()?.takeIf { it.isNotEmpty() && DURATION_SHAPE_REGEX.matches(it) } != null
+
 /** A bare four-digit release year. */
 private val YEAR_REGEX = Regex("^\\d{4}$")
 

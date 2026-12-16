@@ -28,20 +28,18 @@ import com.simohypers.limusic.domain.data.entities.SongInfoEntity
 import com.simohypers.limusic.domain.data.entities.TranslatedLyricsEntity
 import com.simohypers.limusic.domain.data.entities.YourYouTubePlaylistList
 import com.simohypers.limusic.domain.extension.now
+import isRepairableAlbumName
 import kotlinx.datetime.LocalDateTime
 
 /** SQLite caps bind parameters per statement; stay well under it when deleting in bulk. */
 private const val DELETE_BATCH_SIZE = 400
 
 /**
- * The album name older builds stored when they could not find a real one.
- *
  * The playlist parser used to take the album's browse id out of the row's context menu, which
- * carries an id but no title, and filled the name in with this literal string. It then travelled
- * out to MediaSession metadata, where external scrobblers read it. The parser no longer does this,
- * but roughly half the rows already in users' databases still hold it — see [LocalDataSource.insertSong].
+ * carries an id but no title, and filled the name in with the "Album" placeholder. The parser no
+ * longer does this, but rows already in users' databases still hold it — see [isRepairableAlbumName]
+ * and [DatabaseDao.refreshAlbumIfPlaceholder].
  */
-private const val PLACEHOLDER_ALBUM_NAME = "Album"
 
 internal class LocalDataSource(
     private val databaseDao: DatabaseDao,
@@ -223,7 +221,7 @@ internal class LocalDataSource(
         val rowId = databaseDao.insertSong(song)
         if (rowId == -1L) {
             val albumName = song.albumName
-            if (!albumName.isNullOrBlank() && albumName != PLACEHOLDER_ALBUM_NAME) {
+            if (albumName != null && isRepairableAlbumName(albumName)) {
                 databaseDao.refreshAlbumIfPlaceholder(
                     videoId = song.videoId,
                     albumName = albumName,

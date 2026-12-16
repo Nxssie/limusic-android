@@ -40,16 +40,27 @@ import com.simohypers.limusic.domain.data.model.download.DownloadCount
 import com.simohypers.limusic.domain.data.type.PlaylistType
 import com.simohypers.limusic.domain.data.type.RecentlyType
 import com.simohypers.limusic.domain.extension.now
+import com.simohypers.limusic.data.parser.isDurationText
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDateTime
 
 /**
  * The album name older builds stored when they could not find a real one.
  *
- * Kept in step with the copy in [com.simohypers.limusic.data.db.datasource.LocalDataSource] and with the
- * literal baked into [DatabaseDao.refreshAlbumIfPlaceholder]'s WHERE clause.
+ * The literal is also baked into [DatabaseDao.refreshAlbumIfPlaceholder]'s WHERE clause.
  */
-private const val PLACEHOLDER_ALBUM_NAME = "Album"
+internal const val PLACEHOLDER_ALBUM_NAME = "Album"
+
+/**
+ * Whether a freshly parsed album name is real enough to repair an existing row.
+ *
+ * A blank value, the old "Album" placeholder and a duration that was mistaken for the album
+ * (issue #146) must never be written back or used to overwrite stored values.
+ */
+internal fun isRepairableAlbumName(albumName: String): Boolean =
+    albumName.isNotBlank() &&
+        albumName != PLACEHOLDER_ALBUM_NAME &&
+        !isDurationText(albumName)
 
 @Dao
 interface DatabaseDao {
@@ -288,7 +299,7 @@ interface DatabaseDao {
             val rowId = insertSong(song)
             if (rowId == -1L) {
                 val albumName = song.albumName
-                if (!albumName.isNullOrBlank() && albumName != PLACEHOLDER_ALBUM_NAME) {
+                if (albumName != null && isRepairableAlbumName(albumName)) {
                     refreshAlbumIfPlaceholder(
                         videoId = song.videoId,
                         albumName = albumName,
@@ -323,20 +334,34 @@ interface DatabaseDao {
     }
 
     /**
-     * Fills in an album name that an older parse never had.
+     * Fills in an album name that an older parse never had, or that was stored as a duration.
      *
      * Rows written before the playlist parser read the album column carry the literal string
      * "Album" — a placeholder invented because the old code took the album's browse id from the
-     * context menu, which has an id but no name. Those rows are never refreshed on their own:
-     * [insertSong] is IGNORE, so every later encounter with the same track is discarded.
+     * context menu, which has an id but no name. Rows written before the duration/album mix-up
+     * (issue #146) carry a duration such as "3:49" or "3.49" as the album name. Those rows are
+     * never refreshed on their own: [insertSong] is IGNORE, so every later encounter with the same
+     * track is discarded.
      *
      * The WHERE clause is the safety catch, not just a filter. A row that already holds a real
      * album name is untouched no matter who calls this, so a caller holding a sparser entity —
-     * the playback path, say — cannot overwrite good data with worse.
+     * the playback path, say — cannot overwrite good data with worse. Duration placeholders are
+     * matched as exact shapes (m:ss, mm:ss, h:mm:ss, hh:mm:ss with ':' or '.') via GLOB, so a
+     * real album title is never treated as a duration.
      */
     @Query(
         "UPDATE song SET albumName = :albumName, albumId = :albumId " +
-            "WHERE videoId = :videoId AND (albumName IS NULL OR albumName = '' OR albumName = 'Album')",
+            "WHERE videoId = :videoId AND (" +
+            "albumName IS NULL OR albumName = '' OR albumName = 'Album' " +
+            "OR albumName GLOB '[0-9]:[0-9][0-9]' " +
+            "OR albumName GLOB '[0-9][0-9]:[0-9][0-9]' " +
+            "OR albumName GLOB '[0-9]:[0-9][0-9]:[0-9][0-9]' " +
+            "OR albumName GLOB '[0-9][0-9]:[0-9][0-9]:[0-9][0-9]' " +
+            "OR albumName GLOB '[0-9].[0-9][0-9]' " +
+            "OR albumName GLOB '[0-9][0-9].[0-9][0-9]' " +
+            "OR albumName GLOB '[0-9].[0-9][0-9].[0-9][0-9]' " +
+            "OR albumName GLOB '[0-9][0-9].[0-9][0-9].[0-9][0-9]'" +
+            ")",
     )
     suspend fun refreshAlbumIfPlaceholder(
         videoId: String,
