@@ -34,10 +34,12 @@ class UtilsTest {
         }
 
     @Test
-    fun parseTimeOnlyAcceptsColonSeparatedDurations() {
+    fun parseTimeAcceptsDotOrColonDurationsOnly() {
         assertEquals(225, "3:45".parseTime())
         assertEquals(225, " 3:45 ".parseTime())
+        assertEquals(229, "3.49".parseTime())
         assertEquals(5025, "1:23:45".parseTime())
+        assertEquals(3723, "1.02.03".parseTime())
         assertEquals(62, "1:02".parseTime())
 
         assertNull("1.2".parseTime())
@@ -63,10 +65,12 @@ class UtilsTest {
     }
 
     @Test
-    fun durationRunsAreUnlinkedColonTimes() {
+    fun durationRunsAreUnlinkedColonOrDotTimes() {
         assertTrue(run("3:49").isDurationRun())
+        assertTrue(run("3.49").isDurationRun())
         assertTrue(run("1:23:45").isDurationRun())
-        assertFalse(run("2026").isDurationRun())
+        assertTrue(run("1.02.03").isDurationRun())
+        assertFalse(run("2024").isDurationRun())
         assertFalse(run("1.2").isDurationRun())
         assertFalse(run("3:49", browseEndpoint("MPREb_123")).isDurationRun())
     }

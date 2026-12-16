@@ -40,8 +40,11 @@ internal enum class SongRunType {
     VIEWS,
 }
 
-/** `3:45` or `1:23:45`. */
+/** `3:45`, `3.45` or `1:23:45`; seconds are two digits so decimals are rejected. */
 private val DURATION_REGEX = Regex("^(\\d+:)*\\d+:\\d+$")
+
+/** Duration text accepted by [parseDurationSeconds], including dot-separated locales. */
+private val PARSED_DURATION_REGEX = Regex("^(\\d+[:.])*\\d+[:.]\\d{2}$")
 
 /** A bare four-digit release year. */
 private val YEAR_REGEX = Regex("^\\d{4}$")
@@ -124,8 +127,8 @@ internal fun classifySongRun(run: Run): SongRunType {
  * Returns 0 for anything unparseable; a missing duration is normal on unavailable rows.
  */
 internal fun parseDurationSeconds(text: String?): Int {
-    val durationText = text?.trim()?.takeIf { it.isNotEmpty() && DURATION_REGEX.matches(it) } ?: return 0
-    val parts = durationText.split(':')
+    val durationText = text?.trim()?.takeIf { it.isNotEmpty() && PARSED_DURATION_REGEX.matches(it) } ?: return 0
+    val parts = durationText.split(':', '.')
     var seconds = 0
     var multiplier = 1
     for (part in parts.asReversed()) {

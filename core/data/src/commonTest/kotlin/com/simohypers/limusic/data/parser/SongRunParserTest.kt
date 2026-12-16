@@ -15,14 +15,16 @@ class SongRunParserTest {
         }
 
     @Test
-    fun parseDurationSecondsRequiresColonTime() {
+    fun parseDurationSecondsAcceptsColonOrDotTime() {
         assertEquals(245, parseDurationSeconds("4:05"))
         assertEquals(245, parseDurationSeconds(" 4:05 "))
         assertEquals(5025, parseDurationSeconds("1:23:45"))
+        assertEquals(229, parseDurationSeconds("3.49"))
+        assertEquals(3723, parseDurationSeconds("1.02.03"))
 
         assertEquals(0, parseDurationSeconds(null))
         assertEquals(0, parseDurationSeconds(""))
-        assertEquals(0, parseDurationSeconds("2026"))
+        assertEquals(0, parseDurationSeconds("2024"))
         assertEquals(0, parseDurationSeconds("1.2"))
         assertEquals(0, parseDurationSeconds("1.2M views"))
         assertEquals(0, parseDurationSeconds("4:05.5"))

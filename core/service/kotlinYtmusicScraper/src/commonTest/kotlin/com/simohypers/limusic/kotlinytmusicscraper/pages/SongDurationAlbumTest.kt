@@ -58,6 +58,16 @@ class SongDurationAlbumTest {
     }
 
     @Test
+    fun nextPageReadsDotSeparatedDuration() {
+        val dotDuration = """{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"3.49"}]}}}"""
+        val item = NextPage.fromMusicResponsiveListItemRenderer(row("$titleColumn,$artistColumn,$dotDuration"))
+
+        assertNotNull(item)
+        assertNull(item.album)
+        assertEquals(229, item.duration)
+    }
+
+    @Test
     fun nextPageFindsAlbumAndDurationWithoutFixedColumns() {
         val mixed =
             """{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[

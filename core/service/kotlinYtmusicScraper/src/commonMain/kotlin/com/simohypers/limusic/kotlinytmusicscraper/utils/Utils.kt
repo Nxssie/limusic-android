@@ -8,8 +8,11 @@ import java.security.MessageDigest
 import java.time.Instant
 import kotlin.io.encoding.Base64
 
-/** `3:45` or `1:23:45`, the same shape the song-run classifier uses. */
-private val DURATION_REGEX = Regex("^(\\d+:)*\\d+:\\d+$")
+/**
+ * `3:45`, `3.45` or `1:23:45` / `1.23.45`. Seconds always have two digits, so a decimal like
+ * `1.2` or a view count like `1.2M` is not a duration.
+ */
+private val DURATION_REGEX = Regex("^(\\d+[:.])*\\d+[:.]\\d{2}$")
 
 /** True when [this] run links to an album rather than an artist or any other page. */
 fun Run.isAlbumRun(): Boolean {
@@ -24,7 +27,7 @@ fun Run.isAlbumRun(): Boolean {
         pageType == MUSIC_PAGE_TYPE_AUDIOBOOK
 }
 
-/** True when this unlinked run is a `mm:ss` or `h:mm:ss` duration. */
+/** True when this unlinked run is a colon- or dot-separated `mm:ss` or `h:mm:ss` duration. */
 fun Run.isDurationRun(): Boolean = navigationEndpoint == null && DURATION_REGEX.matches(text)
 
 fun List<Run>.firstAlbumRun(): Run? = firstOrNull { it.isAlbumRun() }
@@ -63,7 +66,7 @@ fun parseCookieString(cookie: String): Map<String, String> =
 fun String.parseTime(): Int? {
     val value = trim()
     if (!DURATION_REGEX.matches(value)) return null
-    val parts = value.split(":").map { it.toIntOrNull() ?: return null }
+    val parts = value.split(':', '.').map { it.toIntOrNull() ?: return null }
     return when (parts.size) {
         2 -> parts[0] * 60 + parts[1]
         3 -> parts[0] * 3600 + parts[1] * 60 + parts[2]
